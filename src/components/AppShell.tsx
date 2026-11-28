@@ -320,6 +320,11 @@ export function AppShell({ children }: AppShellProps) {
                 <div className="text-xs font-bold text-white truncate group-hover:text-emerald-300 transition-colors">
                   {currentUser.name}
                 </div>
+                {currentUser.designation && (
+                  <div className="text-[10px] text-slate-300 font-medium truncate">
+                    {currentUser.designation}
+                  </div>
+                )}
                 <div className="text-[10px] text-emerald-400 font-medium truncate">
                   {currentRoleTitle}
                 </div>

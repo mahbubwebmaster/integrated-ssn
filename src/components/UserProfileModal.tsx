@@ -360,20 +360,20 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
               </button>
             </div>
 
-            {/* Officer Name & Badges */}
+            {/* Officer Name, Designation & Role Badge */}
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-900/60 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
                   <Shield className="w-3 h-3" />
                   <span>{roleTitle}</span>
                 </span>
-                {currentUser.designation && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-900/60 border border-indigo-500/40 text-[11px] font-bold text-indigo-300">
-                    {currentUser.designation}
-                  </span>
-                )}
               </div>
               <h2 className="text-xl font-black text-white tracking-tight">{currentUser.name}</h2>
+              {currentUser.designation && (
+                <p className="text-sm font-semibold text-emerald-200 leading-snug">
+                  {currentUser.designation}
+                </p>
+              )}
               <p className="text-xs text-slate-300 font-mono">{currentUser.email}</p>
             </div>
           </div>
