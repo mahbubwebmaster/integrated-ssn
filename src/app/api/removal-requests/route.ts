@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { encodeReasonWithFieldReport, FieldInvestigationReport } from "@/lib/field-report";
 
 /**
  * Helper to resolve the authenticated user from NextAuth session,
@@ -331,6 +332,20 @@ export async function POST(request: Request) {
       );
     }
 
+    // Optional Field Investigation Report (সরেজমিন তদন্ত প্রতিবেদন)
+    const rawFieldReport = body.fieldReport as FieldInvestigationReport | undefined;
+    if (
+      rawFieldReport?.attachmentDataUrl &&
+      rawFieldReport.attachmentDataUrl.length > 2 * 1024 * 1024
+    ) {
+      return NextResponse.json(
+        { success: false, error: "সংযুক্ত ফিল্ড রিপোর্টের ছবির আকার অনুমোদিত সীমা অতিক্রম করেছে।" },
+        { status: 413 }
+      );
+    }
+
+    const storedRequestReason = encodeReasonWithFieldReport(requestReason, rawFieldReport || null);
+
     // 4. Create RemovalRequest inside transaction with AuditLog entry
     const result = await prisma.$transaction(async (tx) => {
       const created = await tx.removalRequest.upsert({
@@ -340,7 +355,7 @@ export async function POST(request: Request) {
           beneficiaryId: enrollment.beneficiaryId,
           departmentId: enrollment.scheme.departmentId,
           requestedByUserId: officer.id,
-          requestReason,
+          requestReason: storedRequestReason,
           status: "PENDING",
           district: enrollment.beneficiary.district || officer.district || "নেত্রকোণা",
           upazilaName: enrollment.beneficiary.upazilaName || officer.upazilaName || "নেত্রকোণা সদর",
@@ -349,7 +364,7 @@ export async function POST(request: Request) {
           beneficiaryId: enrollment.beneficiaryId,
           departmentId: enrollment.scheme.departmentId,
           requestedByUserId: officer.id,
-          requestReason,
+          requestReason: storedRequestReason,
           status: "PENDING",
           district: enrollment.beneficiary.district || officer.district || "নেত্রকোণা",
           upazilaName: enrollment.beneficiary.upazilaName || officer.upazilaName || "নেত্রকোণা সদর",
@@ -369,12 +384,15 @@ export async function POST(request: Request) {
       });
 
       // Log "REMOVAL_REQUESTED" in AuditLog
+      const fieldReportNote = rawFieldReport?.inspectorName
+        ? ` [সরেজমিন তদন্ত প্রতিবেদন সংযুক্ত: ${rawFieldReport.inspectorName}, তারিখ: ${rawFieldReport.inspectionDate || "আজ"}]`
+        : "";
       await tx.auditLog.create({
         data: {
           userId: officer.id,
           actionType: "REMOVAL_REQUESTED",
           entityId: created.id,
-          details: `দপ্তর কর্মকর্তা (${officer.name}, ${officer.department?.nameBn || officer.department?.name || "দপ্তর"}) কর্তৃক সুবিধাভোগী '${enrollment.beneficiary.fullName}' (এনআইডি: ${enrollment.beneficiary.nid || "N/A"}) এর '${enrollment.scheme.name}' ভাতা বাতিলের জন্য ইউএনও মহোদয়ের নিকট আবেদন প্রেরণ করা হয়েছে। কারণ: "${requestReason}"`,
+          details: `দপ্তর কর্মকর্তা (${officer.name}, ${officer.department?.nameBn || officer.department?.name || "দপ্তর"}) কর্তৃক সুবিধাভোগী '${enrollment.beneficiary.fullName}' (এনআইডি: ${enrollment.beneficiary.nid || "N/A"}) এর '${enrollment.scheme.name}' ভাতা বাতিলের জন্য ইউএনও মহোদয়ের নিকট আবেদন প্রেরণ করা হয়েছে। কারণ: "${requestReason}"${fieldReportNote}`,
         },
       });
 

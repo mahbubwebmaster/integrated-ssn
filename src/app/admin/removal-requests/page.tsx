@@ -31,6 +31,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { NETROKONA_UPAZILAS } from "@/lib/netrokona";
+import { parseReasonWithFieldReport } from "@/lib/field-report";
 
 interface EnrollmentItem {
   id: string;
@@ -876,26 +877,75 @@ export default function RemovalRequestsApprovalInboxPage() {
                 </div>
               </div>
 
-              {/* c) The Department Officer's Submitted Reason */}
-              <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between font-bold text-blue-950">
-                  <span className="flex items-center gap-1.5">
-                    <Send className="w-3.5 h-3.5 text-blue-700" />
-                    {language === "bn" ? "দপ্তর কর্মকর্তার সুপারিশ ও কারণ:" : "Department Officer Recommendation:"}
-                  </span>
-                  <span className="text-[11px] font-normal text-slate-500">
-                    {new Date(activeModalReq.createdAt).toLocaleString(language === "bn" ? "bn-BD" : "en-US")}
-                  </span>
-                </div>
-                <div className="bg-white p-3 rounded-xl border border-blue-100 text-slate-800 text-xs leading-relaxed font-medium">
-                  &ldquo;{activeModalReq.requestReason || activeModalReq.reason}&rdquo;
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  {language === "bn" ? "সুপারিশকারী:" : "Submitted By:"}{" "}
-                  <strong className="text-slate-800">{activeModalReq.requestedByUser?.name}</strong>{" "}
-                  ({activeModalReq.requestedByUser?.designation || activeModalReq.requestedByUser?.role})
-                </div>
-              </div>
+              {/* c) The Department Officer's Submitted Reason + Field Investigation Report */}
+              {(() => {
+                const { reasonText, fieldReport } = parseReasonWithFieldReport(
+                  activeModalReq.requestReason || activeModalReq.reason
+                );
+                return (
+                  <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between font-bold text-blue-950">
+                      <span className="flex items-center gap-1.5">
+                        <Send className="w-3.5 h-3.5 text-blue-700" />
+                        {language === "bn" ? "দপ্তর কর্মকর্তার সুপারিশ ও কারণ:" : "Department Officer Recommendation:"}
+                      </span>
+                      <span className="text-[11px] font-normal text-slate-500">
+                        {new Date(activeModalReq.createdAt).toLocaleString(language === "bn" ? "bn-BD" : "en-US")}
+                      </span>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-blue-100 text-slate-800 text-xs leading-relaxed font-medium">
+                      &ldquo;{reasonText}&rdquo;
+                    </div>
+
+                    {fieldReport && (
+                      <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-2">
+                        <div className="font-extrabold text-emerald-950 flex items-center justify-between">
+                          <span>
+                            {language === "bn" ? "📋 সরেজমিন তদন্ত প্রতিবেদন (Field Report)" : "📋 Field Investigation Report"}
+                          </span>
+                          {fieldReport.inspectionDate && (
+                            <span className="text-[11px] font-mono text-emerald-800">
+                              {language === "bn" ? "তারিখ:" : "Date:"} {fieldReport.inspectionDate}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-700">
+                          {language === "bn" ? "তদন্তকারী কর্মকর্তা:" : "Inspector:"}{" "}
+                          <strong className="text-slate-900">{fieldReport.inspectorName || "—"}</strong>
+                          {fieldReport.inspectorDesignation ? ` (${fieldReport.inspectorDesignation})` : ""}
+                        </div>
+                        {fieldReport.attachmentDataUrl && (
+                          <div className="pt-1 space-y-1">
+                            <div className="text-[10px] font-bold text-slate-500">
+                              {language === "bn" ? "সংযুক্ত স্বাক্ষরিত প্রতিবেদন / প্রমাণপত্র:" : "Attached Signed Report / Evidence:"}
+                            </div>
+                            <a
+                              href={fieldReport.attachmentDataUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-block group"
+                              title={language === "bn" ? "বড় করে দেখুন" : "View full size"}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={fieldReport.attachmentDataUrl}
+                                alt={fieldReport.attachmentName || "Field Report"}
+                                className="max-h-44 rounded-xl border border-emerald-300 shadow-xs group-hover:opacity-90 transition-opacity"
+                              />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="text-[11px] text-slate-500">
+                      {language === "bn" ? "সুপারিশকারী:" : "Submitted By:"}{" "}
+                      <strong className="text-slate-800">{activeModalReq.requestedByUser?.name}</strong>{" "}
+                      ({activeModalReq.requestedByUser?.designation || activeModalReq.requestedByUser?.role})
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Past Review Information if already finalized */}
               {activeModalReq.status !== "PENDING" && (

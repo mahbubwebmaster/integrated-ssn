@@ -8,6 +8,11 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const session = await auth();
+    const userRole = session?.user?.role;
+    const isDeptOfficer = userRole === "DEPT_OFFICER" || userRole === "DEPARTMENT_OFFICER";
+    const userDeptId = session?.user?.departmentId || null;
+
     const { id } = await params;
     const scheme = await prisma.scheme.findUnique({
       where: { id },
@@ -23,6 +28,16 @@ export async function GET(
       return NextResponse.json(
         { success: false, error: "কর্মসূচি খুঁজে পাওয়া যায়নি (Scheme not found)" },
         { status: 404 }
+      );
+    }
+
+    if (isDeptOfficer && (!userDeptId || scheme.departmentId !== userDeptId)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "অ্যাক্সেস ডিনাইড: অন্য দপ্তরের কর্মসূচি দেখার অনুমতি আপনার নেই (Forbidden)",
+        },
+        { status: 403 }
       );
     }
 

@@ -430,6 +430,7 @@ export default function SchemesPage() {
 
   const filteredSchemes = useMemo(() => {
     return schemes.filter((s) => {
+      if (isDeptOfficer && (!userDeptId || s.departmentId !== userDeptId)) return false;
       if (selectedDeptFilter !== "ALL" && s.departmentId !== selectedDeptFilter) return false;
       if (selectedFreqFilter !== "ALL" && s.frequency !== selectedFreqFilter) return false;
       if (selectedTypeFilter !== "ALL" && s.benefitType !== selectedTypeFilter) return false;
@@ -458,7 +459,7 @@ export default function SchemesPage() {
       }
       return true;
     });
-  }, [schemes, selectedDeptFilter, selectedFreqFilter, selectedTypeFilter, search]);
+  }, [schemes, isDeptOfficer, userDeptId, selectedDeptFilter, selectedFreqFilter, selectedTypeFilter, search]);
 
   const assignedDeptName = useMemo(() => {
     if (!userDeptId) return null;

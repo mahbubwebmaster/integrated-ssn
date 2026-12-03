@@ -11,6 +11,7 @@ export const authConfig = {
       const isLoginPage = nextUrl.pathname === "/login";
       const isPublic =
         nextUrl.pathname.startsWith("/api") ||
+        nextUrl.pathname.startsWith("/verify") ||
         nextUrl.pathname.startsWith("/_next") ||
         nextUrl.pathname === "/favicon.ico";
 

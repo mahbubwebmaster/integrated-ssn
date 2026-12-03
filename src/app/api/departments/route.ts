@@ -10,27 +10,41 @@ const DEPT_CACHE_TTL = 60 * 1000;
 
 export async function GET() {
   try {
-    if (cachedDepartments && Date.now() - cachedDepartmentsTime < DEPT_CACHE_TTL) {
-      return NextResponse.json({ success: true, departments: cachedDepartments });
+    const session = await auth();
+    const userRole = session?.user?.role;
+    const isDeptOfficer = userRole === "DEPT_OFFICER" || userRole === "DEPARTMENT_OFFICER";
+    const userDeptId = session?.user?.departmentId || null;
+
+    let departments = cachedDepartments;
+    if (!departments || Date.now() - cachedDepartmentsTime >= DEPT_CACHE_TTL) {
+      await ensureDefaultMasterData();
+
+      departments = await prisma.department.findMany({
+        include: {
+          schemes: {
+            orderBy: { name: "asc" },
+          },
+        },
+        orderBy: { name: "asc" },
+      });
+
+      cachedDepartments = departments;
+      cachedDepartmentsTime = Date.now();
     }
 
-    await ensureDefaultMasterData();
-
-    const departments = await prisma.department.findMany({
-      include: {
-        schemes: {
-          orderBy: { name: "asc" },
-        },
-      },
-      orderBy: { name: "asc" },
-    });
-
-    cachedDepartments = departments;
-    cachedDepartmentsTime = Date.now();
+    const scopedDepartments = isDeptOfficer
+      ? departments.filter((d: any) => userDeptId && d.id === userDeptId)
+      : departments;
 
     return NextResponse.json(
-      { success: true, departments },
-      { headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600" } }
+      { success: true, departments: scopedDepartments },
+      {
+        headers: {
+          "Cache-Control": isDeptOfficer
+            ? "private, no-store"
+            : "private, max-age=60, stale-while-revalidate=300",
+        },
+      }
     );
   } catch (error: unknown) {
     console.error("Failed to fetch departments:", error);

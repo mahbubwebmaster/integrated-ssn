@@ -33,6 +33,7 @@ import {
   Info,
   Clock,
   Send,
+  FileText,
 } from "lucide-react";
 import {
   BarChart,
@@ -180,7 +181,6 @@ export default function ExecutiveDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [redundancyData, setRedundancyData] = useState<RedundancyApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [seedingDemo, setSeedingDemo] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
@@ -242,27 +242,6 @@ export default function ExecutiveDashboard() {
   useEffect(() => {
     loadAllData();
   }, [loadAllData]);
-
-  // Handle Seed Demo Data
-  const handleSeedDemoData = async () => {
-    try {
-      setSeedingDemo(true);
-      const res = await fetch("/api/demo-seed", { method: "POST" });
-      const data = await res.json();
-      if (data.success) {
-        await loadAllData();
-        setActionSuccessMessage(
-          `সফলভাবে ডেমো ডাটা লোড হয়েছে: ${data.createdBeneficiaries} জন সুবিধাভোগী ও ${data.createdEnrollments}টি অন্তর্ভুক্তি তৈরি হয়েছে।`
-        );
-        setTimeout(() => setActionSuccessMessage(null), 5000);
-      }
-    } catch (err) {
-      console.error(err);
-      alert("Error generating sample data");
-    } finally {
-      setSeedingDemo(false);
-    }
-  };
 
   // Action: Mark Verified Duplicate
   const handleMarkVerified = async (beneficiaryId: string, fullName: string) => {
@@ -624,29 +603,21 @@ export default function ExecutiveDashboard() {
               </Link>
 
               <Link
+                href="/reports/monthly"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md shadow-amber-950/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                title={language === "bn" ? "মাসিক সমন্বয় সভার রেডি-টু-প্রিন্ট এক্সিকিউটিভ ব্রিফিং" : "Monthly Coordination Meeting Executive Briefing"}
+              >
+                <FileText className="w-4 h-4" />
+                {language === "bn" ? "মাসিক রিপোর্ট" : "Monthly Report"}
+              </Link>
+
+              <Link
                 href="/admin/audit-logs"
                 className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 text-xs font-bold transition-all backdrop-blur-md hover:scale-[1.02] active:scale-[0.98]"
               >
                 <History className="w-4 h-4 text-emerald-300" />
                 {language === "bn" ? "ব্যাচ ও অডিট হিস্ট্রি" : "Batch History & Logs"}
               </Link>
-
-              {/* Sample Data Loader (Discrete / Secondary for Super Admin) */}
-              {isSuperAdmin && (
-                <button
-                  onClick={handleSeedDemoData}
-                  disabled={seedingDemo}
-                  title={language === "bn" ? "নমুনা ডাটা লোড করুন (পরীক্ষামূলক)" : "Load Sample Data (Testing)"}
-                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-300 hover:text-white text-xs font-medium border border-slate-600/50 transition-all backdrop-blur-xs"
-                >
-                  {seedingDemo ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
-                  ) : (
-                    <Database className="w-3.5 h-3.5 text-emerald-400" />
-                  )}
-                  <span className="hidden sm:inline">{language === "bn" ? "নমুনা ডাটা" : "Sample Data"}</span>
-                </button>
-              )}
 
               <button
                 onClick={loadAllData}

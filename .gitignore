@@ -50,3 +50,22 @@ next-env.d.ts
 # staging uploads
 /src/data/staging/*.json
 !/src/data/staging/manifest.json
+
+# AI coding agent & local IDE folders (not needed on GitHub)
+/.agents/
+/.claude/
+/.windsurf/
+/.cursor/
+/.gemini/
+/.vscode/
+/.idea/
+*.code-workspace
+skills-lock.json
+
+# OS & local temporary files
+Thumbs.db
+Desktop.ini
+*.log
+*.sqlite
+*.sqlite3
+dev.db*

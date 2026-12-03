@@ -5,6 +5,11 @@ import { calculateMonthlyEquivalent } from "@/lib/scheme-calc";
 
 export async function GET(request: Request) {
   try {
+    const session = await auth();
+    const userRole = session?.user?.role;
+    const isDeptOfficer = userRole === "DEPT_OFFICER" || userRole === "DEPARTMENT_OFFICER";
+    const userDeptId = session?.user?.departmentId || null;
+
     const { searchParams } = new URL(request.url);
     const departmentId = searchParams.get("departmentId")?.trim() || "";
     const frequency = searchParams.get("frequency")?.trim() || "";
@@ -13,7 +18,10 @@ export async function GET(request: Request) {
 
     const where: any = {};
 
-    if (departmentId) {
+    if (isDeptOfficer) {
+      // Strictly lock DEPT_OFFICER to only view their own department's schemes
+      where.departmentId = userDeptId || "__UNASSIGNED_DEPT__";
+    } else if (departmentId) {
       where.departmentId = departmentId;
     }
     if (frequency && frequency !== "ALL") {
@@ -52,7 +60,13 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       { success: true, schemes },
-      { headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600" } }
+      {
+        headers: {
+          "Cache-Control": isDeptOfficer
+            ? "private, no-store"
+            : "private, max-age=60, stale-while-revalidate=300",
+        },
+      }
     );
   } catch (error: unknown) {
     console.error("Failed to fetch schemes:", error);

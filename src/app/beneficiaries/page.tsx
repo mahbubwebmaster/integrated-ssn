@@ -40,10 +40,13 @@ import {
   FolderArchive,
   RotateCcw,
   Clock,
+  CreditCard,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { NETROKONA_UPAZILAS } from "@/lib/netrokona";
+import { BeneficiaryCardsModal } from "@/components/BeneficiaryCardsModal";
+import type { AllowanceCardRecord } from "@/components/AllowanceCard";
 
 interface Department {
   id: string;
@@ -168,6 +171,65 @@ export default function BeneficiariesPage() {
       setUpazila(currentUser.upazilaName);
     }
   }, [currentUser.upazilaName]);
+
+  // Smart Allowance Card Modal State (Single Front+Back & Bulk A4)
+  const [cardModalMode, setCardModalMode] = useState<"SINGLE" | "BULK" | null>(null);
+  const [singleModalCards, setSingleModalCards] = useState<AllowanceCardRecord[]>([]);
+
+  const handleOpenBeneficiaryCard = (b: Beneficiary) => {
+    const activeEnrs = b.enrollments.filter(
+      (e) =>
+        (e.status === "Active" || e.status === "ACTIVE") &&
+        !e.isArchived &&
+        !b.isArchived
+    );
+    const mapped: AllowanceCardRecord[] = activeEnrs.map((e) => ({
+      enrollmentId: e.id,
+      cardNumber: e.cardNumber || null,
+      status: e.status,
+      startDate: e.startDate,
+      beneficiary: {
+        id: b.id,
+        fullName: b.fullName,
+        nameBn: b.nameBn,
+        nameEn: b.nameEn,
+        fatherName: b.fatherName,
+        guardianName: b.guardianName,
+        gender: b.gender,
+        dateOfBirth: b.dateOfBirth,
+        nid: b.nid,
+        brn: b.brn,
+        mobile: b.mobile,
+        district: b.district,
+        districtName: b.district,
+        upazilaName: b.upazilaName,
+        unionName: b.unionName,
+        wardNo: b.wardNo,
+      },
+      scheme: {
+        id: e.scheme.id,
+        name: e.scheme.name,
+        nameBn: (e.scheme as any).nameBn || null,
+        nameEn: (e.scheme as any).nameEn || null,
+        monthlyAmount: e.scheme.monthlyAmount,
+        frequency: (e.scheme as any).frequency || "Monthly",
+        benefitType: (e.scheme as any).benefitType || "CASH",
+        commodityNameBn: (e.scheme as any).commodityNameBn || null,
+        commodityNameEn: (e.scheme as any).commodityNameEn || null,
+        commodityQuantity: (e.scheme as any).commodityQuantity ?? null,
+        commodityUnitBn: (e.scheme as any).commodityUnitBn || null,
+        commodityUnitEn: (e.scheme as any).commodityUnitEn || null,
+      },
+      department: {
+        id: e.scheme.department.id,
+        name: e.scheme.department.name,
+        nameBn: e.scheme.department.nameBn,
+        nameEn: e.scheme.department.nameEn,
+      },
+    }));
+    setSingleModalCards(mapped);
+    setCardModalMode("SINGLE");
+  };
 
   // Create Modal State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -1199,8 +1261,8 @@ export default function BeneficiariesPage() {
             </p>
           </div>
 
-          {/* Action Buttons: Add Beneficiary, Excel & Print */}
-          <div className="no-print flex items-center gap-2 shrink-0">
+          {/* Action Buttons: Add Beneficiary, Smart Cards A4, Excel & Print */}
+          <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
             <button
               onClick={handleOpenCreate}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
@@ -1209,6 +1271,15 @@ export default function BeneficiariesPage() {
               {isUnionViewer
                 ? (language === "bn" ? "নতুন সুবিধাভোগী আবেদন দাখিল" : "Submit Beneficiary Application")
                 : t.beneficiariesPage.btnAddBeneficiary}
+            </button>
+
+            <button
+              onClick={() => setCardModalMode("BULK")}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+              title={language === "bn" ? "সক্রিয় সুবিধাভোগীদের স্মার্ট ভাতা কার্ড ও A4 বাল্ক প্রিন্ট" : "Smart Allowance Cards & A4 Bulk Print"}
+            >
+              <CreditCard className="w-4 h-4" />
+              {language === "bn" ? "স্মার্ট ভাতা কার্ড (A4)" : "Smart Cards (A4)"}
             </button>
 
             <button
@@ -1813,20 +1884,137 @@ export default function BeneficiariesPage() {
                 </select>
               </div>
             </div>
-            <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-xs border-collapse">
-                <thead className="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider text-[11px] border-b border-slate-200 whitespace-nowrap">
+            {/* Mobile & Small Tablet Responsive Card List (< md) — Zero Horizontal Scroll */}
+            <div className="md:hidden divide-y divide-dotted divide-slate-300">
+              {scopedBeneficiaries.map((b, rowIdx) => {
+                const activeCount = b.enrollments.filter(
+                  (e) => e.status === "Active" || e.status === "Flagged"
+                ).length;
+                const totalAllowance = b.enrollments
+                  .filter((e) => e.status === "Active" || e.status === "Flagged")
+                  .reduce((sum, e) => sum + e.scheme.monthlyAmount, 0);
+                const serialNo = (currentPage - 1) * pageSize + rowIdx + 1;
+                const hasActiveForCard =
+                  !b.isArchived &&
+                  b.enrollments.some(
+                    (e) => (e.status === "Active" || e.status === "ACTIVE") && !e.isArchived
+                  );
+
+                return (
+                  <div
+                    key={b.id}
+                    className="group p-4 space-y-2.5 bg-white even:bg-slate-50/50 border-l-4 border-l-transparent hover:border-l-emerald-500 hover:bg-emerald-50/70 transition-all duration-200"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] border border-slate-200 shrink-0 mt-0.5 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 group-hover:scale-110 transition-all duration-200">
+                          {formatNumber(serialNo, language)}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 text-sm break-words group-hover:text-emerald-800 transition-colors">
+                            {b.nameBn || b.fullName}
+                          </div>
+                          {b.nameEn && (
+                            <div className="text-[11px] text-slate-500 break-words">{b.nameEn}</div>
+                          )}
+                          <div className="text-[11px] text-slate-600 mt-0.5">
+                            {t.beneficiariesPage.fieldFatherName}: {b.fatherName || b.guardianName}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-sm font-black text-slate-900">
+                          {formatCurrency(totalAllowance, language)}
+                        </div>
+                        <div className="text-[10px] text-slate-500">{t.common.perMonth}</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                      <div className="break-all">
+                        <span className="text-slate-400 font-semibold">NID/BRN:</span>{" "}
+                        <span className="font-mono font-bold text-slate-800">{b.nid || b.brn || "—"}</span>
+                      </div>
+                      <div className="break-words">
+                        <span className="text-slate-400 font-semibold">{t.beneficiariesPage.colLocation}:</span>{" "}
+                        <span className="font-semibold text-slate-800">
+                          {b.unionName}, W-{b.wardNo}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {b.enrollments.map((enr) => (
+                        <span
+                          key={enr.id}
+                          className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-slate-100 border border-slate-200"
+                        >
+                          <span className="font-semibold text-slate-800">{getSchemeName(enr.scheme, language)}</span>
+                          <span className="text-emerald-700 font-bold">{formatCurrency(enr.scheme.monthlyAmount, language)}</span>
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="no-print flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+                      {hasActiveForCard && (
+                        <button
+                          onClick={() => handleOpenBeneficiaryCard(b)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                        >
+                          <CreditCard className="w-3.5 h-3.5" />
+                          <span>{language === "bn" ? "ভাতা কার্ড" : "Card"}</span>
+                        </button>
+                      )}
+                      {!isUnionViewer && (
+                        <>
+                          <button
+                            onClick={() => handleOpenEdit(b)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>{t.beneficiariesPage.btnEdit}</span>
+                          </button>
+                          {b.isArchived ? (
+                            <button
+                              onClick={() => handleRestoreFromArchive(b.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>{language === "bn" ? "পুনরুদ্ধার" : "Restore"}</span>
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleOpenArchive(b)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                            >
+                              <FolderArchive className="w-3.5 h-3.5" />
+                              <span>{language === "bn" ? "আর্কাইভ" : "Archive"}</span>
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop & Tablet Full-Width Table (md+) — Zero Horizontal Scroll */}
+            <div className="hidden md:block w-full">
+              <table className="w-full table-fixed text-left text-xs border-collapse">
+                <thead className="bg-slate-100/90 text-slate-700 font-bold tracking-wide text-[11px] border-b-2 border-slate-200">
                   <tr>
-                    <th className="py-3 px-4">{t.beneficiariesPage.colCitizen}</th>
-                    <th className="py-3 px-4">{language === "bn" ? "জাতীয় পরিচয়পত্র / জন্ম নিবন্ধন" : "Identification (NID / BRN)"}</th>
-                    <th className="py-3 px-4">{t.beneficiariesPage.colLocation}</th>
-                    <th className="py-3 px-4">{t.beneficiariesPage.colEnrolledPrograms}</th>
-                    <th className="py-3 px-4">{t.dashboard.colTotalReceived}</th>
-                    <th className="no-print py-3 px-4 text-right">{language === "bn" ? "অ্যাকশন / অবস্থা" : t.beneficiariesPage.colActions}</th>
+                    <th className="py-3 px-2 text-center w-[5%]">{language === "bn" ? "ক্রমিক" : "SL"}</th>
+                    <th className="py-3 px-3 w-[25%]">{t.beneficiariesPage.colCitizen}</th>
+                    <th className="py-3 px-2.5 w-[15%] leading-snug">{language === "bn" ? "এনআইডি / জন্ম নিবন্ধন" : "NID / BRN"}</th>
+                    <th className="py-3 px-2.5 w-[15%]">{t.beneficiariesPage.colLocation}</th>
+                    <th className="py-3 px-2.5 w-[17%] leading-snug">{t.beneficiariesPage.colEnrolledPrograms}</th>
+                    <th className="py-3 px-2 w-[10%] leading-snug">{t.dashboard.colTotalReceived}</th>
+                    <th className="no-print py-3 px-3 text-right w-[13%] leading-snug">{language === "bn" ? "অ্যাকশন / অবস্থা" : t.beneficiariesPage.colActions}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-800">
-                  {scopedBeneficiaries.map((b) => {
+                <tbody className="text-slate-800">
+                  {scopedBeneficiaries.map((b, rowIdx) => {
                     const activeCount = b.enrollments.filter(
                       (e) => e.status === "Active" || e.status === "Flagged"
                     ).length;
@@ -1838,11 +2026,20 @@ export default function BeneficiariesPage() {
                     const dobStr = b.dateOfBirth
                       ? new Date(b.dateOfBirth).toISOString().split("T")[0]
                       : null;
+                    const serialNo = (currentPage - 1) * pageSize + rowIdx + 1;
 
                     return (
-                      <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="font-bold text-slate-900 text-sm">
+                      <tr
+                        key={b.id}
+                        className="group border-b-2 border-dotted border-slate-300/80 last:border-b-0 border-l-4 border-l-transparent hover:border-l-emerald-500 odd:bg-white even:bg-slate-50/50 hover:bg-emerald-50/80 hover:shadow-sm transition-all duration-200 align-top"
+                      >
+                        <td className="py-4 px-2 text-center">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] border border-slate-200/80 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 group-hover:scale-110 transition-all duration-200">
+                            {formatNumber(serialNo, language)}
+                          </span>
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="font-bold text-slate-900 text-sm group-hover:text-emerald-800 transition-colors">
                             {b.nameBn || b.fullName}
                           </div>
                           {b.nameEn && (
@@ -1918,7 +2115,7 @@ export default function BeneficiariesPage() {
                           )}
                         </td>
 
-                        <td className="py-3.5 px-4 space-y-1">
+                        <td className="py-3.5 px-2.5 space-y-1 break-words">
                           {b.enrollments.map((enr) => {
                             const isEnrArchived = enr.isArchived || b.isArchived || enr.status === "Archived";
                             const noteText = enr.archiveNote || (b.isArchived ? b.archiveNote : null);
@@ -1927,7 +2124,7 @@ export default function BeneficiariesPage() {
                             return (
                               <div key={enr.id} className="mb-1.5 last:mb-0">
                                 <div
-                                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] border ${isEnrArchived
+                                  className={`inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded text-[11px] border max-w-full ${isEnrArchived
                                     ? "bg-purple-50 border-purple-200"
                                     : "bg-slate-100 border-slate-200"
                                     }`}
@@ -2020,7 +2217,8 @@ export default function BeneficiariesPage() {
                         </td>
 
                         {/* Actions Column: Edit, Archive / Restore or Review Approval */}
-                        <td className="no-print py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                        <td className="no-print py-3.5 px-2.5 text-right">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
                           {(() => {
                             const pendingEnr = b.enrollments.find((e) => e.status === "PENDING");
                             const rejectedEnr = b.enrollments.find((e) => e.status === "REJECTED");
@@ -2065,18 +2263,44 @@ export default function BeneficiariesPage() {
                               );
                             }
 
+                            const hasActiveForCard =
+                              !b.isArchived &&
+                              b.enrollments.some(
+                                (e) => (e.status === "Active" || e.status === "ACTIVE") && !e.isArchived
+                              );
+
                             if (isUnionViewer) {
-                              return (
+                              return hasActiveForCard ? (
+                                <button
+                                  onClick={() => handleOpenBeneficiaryCard(b)}
+                                  title={language === "bn" ? "ভাতা কার্ড দেখুন ও প্রিন্ট করুন" : "View & Print Allowance Card"}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
+                                >
+                                  <CreditCard className="w-3.5 h-3.5" />
+                                  <span>{language === "bn" ? "ভাতা কার্ড" : "Card"}</span>
+                                </button>
+                              ) : (
                                 <span className="text-slate-400 text-xs font-mono">—</span>
                               );
                             }
 
                             return (
                               <>
+                                {hasActiveForCard && (
+                                  <button
+                                    onClick={() => handleOpenBeneficiaryCard(b)}
+                                    title={language === "bn" ? "স্মার্ট ভাতা কার্ড (সামনে ও পেছনে) দেখুন ও প্রিন্ট করুন" : "View & Print Smart Allowance Card"}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
+                                  >
+                                    <CreditCard className="w-3.5 h-3.5" />
+                                    <span>{language === "bn" ? "ভাতা কার্ড" : "Card"}</span>
+                                  </button>
+                                )}
+
                                 <button
                                   onClick={() => handleOpenEdit(b)}
                                   title={t.beneficiariesPage.btnEdit}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 transition-colors cursor-pointer shadow-xs"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                   <span>{t.beneficiariesPage.btnEdit}</span>
@@ -2086,7 +2310,7 @@ export default function BeneficiariesPage() {
                                   <button
                                     onClick={() => handleRestoreFromArchive(b.id)}
                                     title={language === "bn" ? "আর্কাইভ থেকে সক্রিয় করুন" : "Restore from archive"}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition-colors cursor-pointer shadow-xs"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
                                   >
                                     <RotateCcw className="w-3.5 h-3.5" />
                                     <span>{language === "bn" ? "পুনরুদ্ধার" : "Restore"}</span>
@@ -2095,7 +2319,7 @@ export default function BeneficiariesPage() {
                                   <button
                                     onClick={() => handleOpenArchive(b)}
                                     title={language === "bn" ? "নোট দিয়ে আর্কাইভ করুন" : "Archive with note"}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200 transition-colors cursor-pointer shadow-xs"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
                                   >
                                     <FolderArchive className="w-3.5 h-3.5" />
                                     <span>{language === "bn" ? "আর্কাইভ" : "Archive"}</span>
@@ -2104,6 +2328,7 @@ export default function BeneficiariesPage() {
                               </>
                             );
                           })()}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -3333,6 +3558,24 @@ export default function BeneficiariesPage() {
           </div>
         </div>
       )}
+
+      {/* Smart Allowance Card Modal (Single Front+Back & Bulk A4 Print) */}
+      <BeneficiaryCardsModal
+        mode={cardModalMode}
+        onClose={() => setCardModalMode(null)}
+        language={language}
+        isUnionViewer={isUnionViewer}
+        singleCards={singleModalCards}
+        bulkFilters={{
+          search,
+          departmentId: selectedDeptId || undefined,
+          schemeId: selectedSchemeId || undefined,
+          upazila: upazila || undefined,
+          union: union || undefined,
+          ward: ward || undefined,
+        }}
+        onCardsUpdated={() => fetchBeneficiaries(currentPage, pageSize)}
+      />
     </div>
   );
 }

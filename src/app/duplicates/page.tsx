@@ -29,7 +29,10 @@ import {
   X,
   Printer,
   Clock,
+  Home,
 } from "lucide-react";
+import { HouseholdOverlapTab } from "@/components/HouseholdOverlapTab";
+import { compressReportImage } from "@/lib/field-report";
 import {
   BarChart,
   Bar,
@@ -143,6 +146,9 @@ export default function DuplicatesPage() {
     setTodayString(new Date().toLocaleDateString(language === "bn" ? "bn-BD" : "en-US"));
   }, [language]);
 
+  // Active Audit Tab: Individual Duplicates vs Same-Family Household Overlap
+  const [activeAuditTab, setActiveAuditTab] = useState<"INDIVIDUAL" | "HOUSEHOLD">("INDIVIDUAL");
+
   // Filter States
   const [search, setSearch] = useState("");
   const [selectedUpazila, setSelectedUpazila] = useState<string>(currentUser.upazilaName || "");
@@ -189,7 +195,15 @@ export default function DuplicatesPage() {
     excessSchemes: RedundantScheme[];
   } | null>(null);
   const [suspensionReason, setSuspensionReason] = useState("");
+  const [inspectionDate, setInspectionDate] = useState("");
+  const [inspectorName, setInspectorName] = useState("");
+  const [reportAttachment, setReportAttachment] = useState<string | null>(null);
+  const [reportAttachmentName, setReportAttachmentName] = useState<string | null>(null);
   const [submittingRequest, setSubmittingRequest] = useState(false);
+
+  useEffect(() => {
+    setInspectionDate(new Date().toISOString().split("T")[0]);
+  }, []);
 
   const PRESET_REMOVAL_REASONS = [
     "নাগরিক একাধিক মন্ত্রণালয়/দপ্তরের সমজাতীয় নগদ/খাদ্য সহায়তা একই সাথে গ্রহণ করছেন (দ্বৈত সুবিধা গ্রহণ আইনত নিষিদ্ধ)।",
@@ -315,6 +329,13 @@ export default function DuplicatesPage() {
           enrollmentId: targetForRequest.enrollmentId,
           requestedByUserId: currentUser.id,
           requestReason: suspensionReason.trim(),
+          fieldReport: {
+            inspectionDate,
+            inspectorName: inspectorName.trim() || currentUser.name,
+            inspectorDesignation: currentUser.designation || undefined,
+            attachmentDataUrl: reportAttachment,
+            attachmentName: reportAttachmentName,
+          },
         }),
       });
 
@@ -650,7 +671,54 @@ export default function DuplicatesPage() {
               </button>
             </div>
           </div>
+
+          {/* Audit Mode Tabs: Individual Duplicates vs Same-Family Household Overlap */}
+          <div className="no-print mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveAuditTab("INDIVIDUAL")}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                activeAuditTab === "INDIVIDUAL"
+                  ? "bg-red-600 text-white shadow-md"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              <ShieldAlert className="w-4 h-4" />
+              <span>
+                {language === "bn"
+                  ? "একক ব্যক্তির দ্বৈত ভাতা"
+                  : "Individual Duplicate Allowances"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveAuditTab("HOUSEHOLD")}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                activeAuditTab === "HOUSEHOLD"
+                  ? "bg-emerald-700 text-white shadow-md"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              <Home className="w-4 h-4" />
+              <span>
+                {language === "bn"
+                  ? "একই পরিবার বিশ্লেষণ"
+                  : "Same-Family Household Overlap"}
+              </span>
+            </button>
+          </div>
         </div>
+
+        {activeAuditTab === "HOUSEHOLD" ? (
+          <HouseholdOverlapTab
+            selectedUpazila={selectedUpazila}
+            selectedUnion={selectedUnion}
+            selectedWard={selectedWard}
+            selectedDeptId={selectedDeptId}
+          />
+        ) : (
+          <>
 
         {/* Financial KPI Summary Cards (Role Scoped) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1266,6 +1334,8 @@ export default function DuplicatesPage() {
             )}
           </div>
         )}
+          </>
+        )}
 
         {/* Modal: Department Officer Removal Request */}
         {showSuspensionModal && targetForRequest && (
@@ -1385,6 +1455,79 @@ export default function DuplicatesPage() {
                     required
                     className="w-full p-3 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 leading-relaxed"
                   />
+                </div>
+
+                {/* Field Investigation Report Section */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                  <div className="font-extrabold text-slate-800">
+                    {language === "bn" ? "📋 সরেজমিন তদন্ত প্রতিবেদন (Field Report)" : "📋 Field Investigation Report"}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                        {language === "bn" ? "তদন্তের তারিখ" : "Inspection Date"}
+                      </label>
+                      <input
+                        type="date"
+                        value={inspectionDate}
+                        onChange={(e) => setInspectionDate(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                        {language === "bn" ? "তদন্তকারী কর্মকর্তার নাম" : "Inspector Name"}
+                      </label>
+                      <input
+                        type="text"
+                        value={inspectorName || currentUser.name}
+                        onChange={(e) => setInspectorName(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      {language === "bn"
+                        ? "স্বাক্ষরিত ফিল্ড রিপোর্ট / প্রমাণপত্রের ছবি সংযুক্ত করুন (ঐচ্ছিক)"
+                        : "Attach Signed Field Report / Evidence Photo (Optional)"}
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (ev) => {
+                        const f = ev.target.files?.[0];
+                        if (!f) return;
+                        const dataUrl = await compressReportImage(f);
+                        setReportAttachment(dataUrl);
+                        setReportAttachmentName(f.name);
+                      }}
+                      className="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-bold"
+                    />
+                    {reportAttachment && (
+                      <div className="mt-2 flex items-center gap-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={reportAttachment}
+                          alt="Field Report"
+                          className="w-14 h-14 object-cover rounded-lg border border-slate-300"
+                        />
+                        <span className="text-[11px] text-emerald-700 font-bold truncate">
+                          {reportAttachmentName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReportAttachment(null);
+                            setReportAttachmentName(null);
+                          }}
+                          className="text-red-600 text-[11px] font-bold ml-auto"
+                        >
+                          {language === "bn" ? "মুছুন" : "Remove"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
