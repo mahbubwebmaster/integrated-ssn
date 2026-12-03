@@ -888,7 +888,7 @@ export default function RemovalRequestsApprovalInboxPage() {
                   </span>
                 </div>
                 <div className="bg-white p-3 rounded-xl border border-blue-100 text-slate-800 text-xs leading-relaxed font-medium">
-                  "{activeModalReq.requestReason || activeModalReq.reason}"
+                  &ldquo;{activeModalReq.requestReason || activeModalReq.reason}&rdquo;
                 </div>
                 <div className="text-[11px] text-slate-500">
                   {language === "bn" ? "সুপারিশকারী:" : "Submitted By:"}{" "}
@@ -907,7 +907,7 @@ export default function RemovalRequestsApprovalInboxPage() {
                     </span>
                   </div>
                   <div className="bg-white p-3 rounded-xl border border-slate-200 text-slate-800 text-xs font-semibold">
-                    "{activeModalReq.adminComment || "কোনো মন্তব্য লেখা হয়নি"}"
+                    &ldquo;{activeModalReq.adminComment || "কোনো মন্তব্য লেখা হয়নি"}&rdquo;
                   </div>
                   <div className="text-[11px] text-slate-600">
                     {language === "bn" ? "সিদ্ধান্ত প্রদানকারী:" : "Decided By:"}{" "}

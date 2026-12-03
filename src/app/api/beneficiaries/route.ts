@@ -84,7 +84,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search")?.trim().toLowerCase() || "";
     const district = searchParams.get("district")?.trim() || "";
-    let upazila = searchParams.get("upazila")?.trim() || "";
+    const upazila = searchParams.get("upazila")?.trim() || "";
     const union = searchParams.get("union")?.trim() || "";
     const ward = searchParams.get("ward")?.trim() || "";
     const gender = searchParams.get("gender")?.trim() || "";

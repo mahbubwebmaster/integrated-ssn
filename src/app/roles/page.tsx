@@ -867,7 +867,7 @@ export default function RolesAndPermissionsPage() {
                   </span>
                 </div>
                 <p className="text-slate-800 bg-white p-2.5 rounded-xl border border-blue-100 text-[11px] leading-relaxed">
-                  "{selectedRequestForDetails.reason}"
+                  &ldquo;{selectedRequestForDetails.reason}&rdquo;
                 </p>
                 <div className="text-[11px] text-slate-500">
                   {language === "bn" ? "আবেদনকারী:" : "Requested By:"}{" "}
@@ -883,7 +883,7 @@ export default function RolesAndPermissionsPage() {
                     {language === "bn" ? "প্রশাসনিক সিদ্ধান্ত ও মন্তব্য:" : "Administrative Decision & Comment:"}
                   </div>
                   <p className="text-slate-800 bg-white p-2.5 rounded-xl border border-emerald-100 text-[11px]">
-                    "{selectedRequestForDetails.adminComment || "কোনো মন্তব্য লেখা হয়নি"}"
+                    &ldquo;{selectedRequestForDetails.adminComment || "কোনো মন্তব্য লেখা হয়নি"}&rdquo;
                   </p>
                   <div className="text-[11px] text-slate-600">
                     {language === "bn" ? "অনুমোদনকারী:" : "Reviewed By:"}{" "}

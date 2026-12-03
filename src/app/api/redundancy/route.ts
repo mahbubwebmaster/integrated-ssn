@@ -62,11 +62,11 @@ export async function GET(request: Request) {
   try {
     const session = await auth();
     const { searchParams } = new URL(request.url);
-    let district = searchParams.get("district")?.trim() || "";
-    let upazila = searchParams.get("upazila")?.trim() || "";
-    let union = searchParams.get("union")?.trim() || "";
+    const district = searchParams.get("district")?.trim() || "";
+    const upazila = searchParams.get("upazila")?.trim() || "";
+    const union = searchParams.get("union")?.trim() || "";
     const ward = searchParams.get("ward")?.trim() || "";
-    let departmentId = searchParams.get("departmentId")?.trim() || "";
+    const departmentId = searchParams.get("departmentId")?.trim() || "";
     const gender = searchParams.get("gender")?.trim() || "";
     const search = searchParams.get("search")?.trim().toLowerCase() || "";
     const riskParam = searchParams.get("risk")?.trim().toUpperCase() || "ALL";
