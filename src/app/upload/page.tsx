@@ -434,6 +434,7 @@ export default function BulkUploadPage() {
   // Load Departments & Schemes
   useEffect(() => {
     fetchDepartments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
 
   const fetchDepartments = async () => {

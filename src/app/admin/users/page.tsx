@@ -147,8 +147,8 @@ export default function AdminUsersPage() {
       .then((data) => {
         if (data?.success && Array.isArray(data.departments)) {
           setDepartments(data.departments);
-          if (data.departments.length > 0 && !newDeptId) {
-            setNewDeptId(data.departments[0].id);
+          if (data.departments.length > 0) {
+            setNewDeptId((prev) => prev || data.departments[0].id);
           }
         }
       })
@@ -163,6 +163,7 @@ export default function AdminUsersPage() {
   // Fetch users when pagination or filters change
   useEffect(() => {
     fetchUsers(currentPage, pageSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, pageSize, search, roleFilter, upazilaFilter, deptFilter, statusFilter]);
 
   const fetchUsers = async (pageToFetch = currentPage, limitToFetch = pageSize) => {

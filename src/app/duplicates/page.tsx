@@ -557,61 +557,6 @@ export default function DuplicatesPage() {
         </div>
       </div>
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Role Scoped Banner */}
-        <div className="no-print bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${
-                isSuperAdmin
-                  ? "bg-purple-100 text-purple-700"
-                  : isDeptOfficer
-                  ? "bg-blue-100 text-blue-700"
-                  : "bg-emerald-100 text-emerald-700"
-              }`}
-            >
-              {isSuperAdmin ? (
-                <ShieldCheck className="w-5 h-5" />
-              ) : isDeptOfficer ? (
-                <Building2 className="w-5 h-5" />
-              ) : (
-                <Eye className="w-5 h-5" />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  {t.common.activeRole}
-                </span>
-                <span
-                  className={`text-xs font-extrabold px-2 py-0.5 rounded-full ${
-                    isSuperAdmin
-                      ? "bg-purple-100 text-purple-800 border border-purple-200"
-                      : isDeptOfficer
-                      ? "bg-blue-100 text-blue-800 border border-blue-200"
-                      : "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                  }`}
-                >
-                  {language === "bn" ? currentUser.roleTitleBn : currentUser.roleTitleEn} ({currentUser.name})
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 mt-0.5">
-                {isSuperAdmin &&
-                  (language === "bn"
-                    ? "সকল দপ্তরের ডুপ্লিকেসি রিপোর্ট দেখা ও অতিরিক্ত ভাতা সরাসরি স্থগিত করার পূর্ণ এক্সেস রয়েছে।"
-                    : "Full access to inspect overall duplicate audit reports and directly suspend unauthorized redundant entitlements.")}
-                {isDeptOfficer &&
-                  (language === "bn"
-                    ? `সীমিত এক্সেস: কেবল আপনার দপ্তর (${currentUser.departmentName || "দপ্তর"}) ও অন্য দপ্তরের সাথে কনফ্লিক্টযুক্ত সুবিধাভোগী প্রদর্শিত হচ্ছে। ভাতা স্থগিতের জন্য আপনি আবেদন পাঠাতে পারবেন।`
-                    : `Scoped Access: Viewing conflicts affecting your assigned department (${currentUser.departmentName || "Department"}). You may submit suspension requests for administrative approval.`)}
-                {isUnionViewer &&
-                  (language === "bn"
-                    ? `সীমিত এক্সেস: শুধুমাত্র আপনার ইউনিয়ন (${currentUser.unionName || "ইউনিয়ন"}) এর ডুপ্লিকেট তালিকা প্রদর্শিত হচ্ছে (পর্যবেক্ষণ মোড - শুধুমাত্র পড়ার অনুমতি)।`
-                    : `Scoped Access: Viewing duplicate records strictly within your assigned Union (${currentUser.unionName || "Union"}) in read-only observation mode.`)}
-              </p>
-            </div>
-          </div>
-        </div>
-
         {/* Global Success Notification */}
         {actionSuccessMessage && (
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between shadow-xs">

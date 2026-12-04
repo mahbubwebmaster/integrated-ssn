@@ -145,7 +145,7 @@ export default function RemovalRequestsApprovalInboxPage() {
   const [reviewing, setReviewing] = useState(false);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
-  const fetchRequests = async () => {
+  const fetchRequests = React.useCallback(async () => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
@@ -162,11 +162,11 @@ export default function RemovalRequestsApprovalInboxPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedUpazila]);
 
   useEffect(() => {
     fetchRequests();
-  }, [selectedUpazila]);
+  }, [fetchRequests]);
 
   // Filtered requests
   const filteredRequests = useMemo(() => {
@@ -206,7 +206,7 @@ export default function RemovalRequestsApprovalInboxPage() {
       }
       return true;
     });
-  }, [requests, selectedStatusTab, selectedDeptId, search]);
+  }, [requests, selectedUpazila, selectedStatusTab, selectedDeptId, search]);
 
   // Distinct departments for filter
   const departmentsList = useMemo(() => {

@@ -627,10 +627,10 @@ export function AllowanceCardBack({
                 color: theme.badgeText,
               }}
             >
-              ইস্যুকারী: {deptTitle}, {upazila}, {district}।
+              ইস্যুকারী প্রতিষ্ঠান: {deptTitle}, {upazila}, {district}।
             </div>
             <div className="text-[6.6px] font-semibold text-slate-600 leading-tight px-0.5">
-              পাওয়া গেলে নিকটস্থ উপজেলা নির্বাহী অফিসারের কার্যালয়ে জমা দিন।
+              আপনি যদি কার্ডটি অরক্ষিদ অবস্থায় পেয়ে থাকেন তাহলে নিকটস্থ উপজেলা নির্বাহী অফিসারের কার্যালয়ে জমা দিন।
             </div>
           </div>
         </div>
