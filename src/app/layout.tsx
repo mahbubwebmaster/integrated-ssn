@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Hind_Siliguri, Geist_Mono } from "next/font/google";
+import { Tiro_Bangla, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { Providers } from "@/components/Providers";
 
-const hindSiliguri = Hind_Siliguri({
-  weight: ["300", "400", "500", "600", "700"],
+const tiroBangla = Tiro_Bangla({
+  weight: "400",
+  style: ["normal", "italic"],
   subsets: ["bengali", "latin"],
-  variable: "--font-hind-siliguri",
+  variable: "--font-tiro-bangla",
   display: "swap",
 });
 
@@ -31,7 +32,7 @@ export default function RootLayout({
   return (
     <html
       lang="bn"
-      className={`${hindSiliguri.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${tiroBangla.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 font-sans overflow-x-hidden max-w-[100vw]">
         <Providers>

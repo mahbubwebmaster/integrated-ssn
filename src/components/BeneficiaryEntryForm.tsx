@@ -1054,7 +1054,7 @@ export function BeneficiaryEntryForm({ mode }: BeneficiaryEntryFormProps) {
                   >
                     <option value="">{isBn ? "-- ওয়ার্ড --" : "-- Ward --"}</option>
                     {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((w) => (
-                      <option key={w} value={`Ward ${w}`}>
+                      <option key={w} value={w}>
                         {isBn ? `ওয়ার্ড নং ${formatNumber(Number(w), "bn")}` : `Ward ${w}`}
                       </option>
                     ))}
