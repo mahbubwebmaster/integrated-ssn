@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import {
   Users,
   Search,
@@ -181,7 +182,10 @@ export default function BeneficiariesPage() {
       (e) =>
         (e.status === "Active" || e.status === "ACTIVE") &&
         !e.isArchived &&
-        !b.isArchived
+        !b.isArchived &&
+        (!isDeptOfficer ||
+          !currentUser.departmentId ||
+          e.scheme.department.id === currentUser.departmentId)
     );
     const mapped: AllowanceCardRecord[] = activeEnrs.map((e) => ({
       enrollmentId: e.id,
@@ -1263,15 +1267,15 @@ export default function BeneficiariesPage() {
 
           {/* Action Buttons: Add Beneficiary, Smart Cards A4, Excel & Print */}
           <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              onClick={handleOpenCreate}
+            <Link
+              href="/beneficiaries/new"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               {isUnionViewer
                 ? (language === "bn" ? "নতুন সুবিধাভোগী আবেদন দাখিল" : "Submit Beneficiary Application")
                 : t.beneficiariesPage.btnAddBeneficiary}
-            </button>
+            </Link>
 
             <button
               onClick={() => setCardModalMode("BULK")}
@@ -3568,7 +3572,10 @@ export default function BeneficiariesPage() {
         singleCards={singleModalCards}
         bulkFilters={{
           search,
-          departmentId: selectedDeptId || undefined,
+          departmentId:
+            isDeptOfficer && currentUser.departmentId
+              ? currentUser.departmentId
+              : selectedDeptId || undefined,
           schemeId: selectedSchemeId || undefined,
           upazila: upazila || undefined,
           union: union || undefined,
