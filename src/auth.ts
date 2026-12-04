@@ -67,6 +67,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   ],
   session: {
     strategy: "jwt",
+    maxAge: 30 * 60, // 30 minutes maximum session lifetime
+    updateAge: 5 * 60, // refresh JWT every 5 minutes during active use
   },
   secret: process.env.AUTH_SECRET,
 });

@@ -1,8 +1,12 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import { useSession, signOut } from "next-auth/react";
 import { UserRole, UserSession, ROLE_CONFIG, getPermissionsForRole } from "@/lib/auth";
+
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes inactivity auto-logout
+const LAST_ACTIVITY_KEY = "ssnp_last_activity";
+const BROWSER_SESSION_COOKIE = "ssnp_browser_session";
 
 interface AuthContextType {
   currentUser: UserSession;
@@ -91,6 +95,101 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUserState] = useState<UserSession>(EMPTY_USER);
   const [allUsers, setAllUsers] = useState<UserSession[]>(DEFAULT_USERS);
   const [loading, setLoading] = useState(true);
+  const loggingOutRef = useRef(false);
+
+  // Automatic Logout Guard:
+  // 1) Browser / Device close detection (session cookie cleared on browser exit)
+  // 2) 30-minute inactivity auto-logout (synced across tabs & laptop sleep/wake)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (status !== "authenticated" || !session?.user) {
+      loggingOutRef.current = false;
+      return;
+    }
+
+    const pathname = window.location.pathname || "";
+    if (pathname.startsWith("/login") || pathname.startsWith("/verify")) {
+      return;
+    }
+
+    const triggerAutoLogout = (reason: "idle" | "closed") => {
+      if (loggingOutRef.current) return;
+      loggingOutRef.current = true;
+      try {
+        document.cookie = `${BROWSER_SESSION_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+        localStorage.removeItem(LAST_ACTIVITY_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      signOut({ callbackUrl: `/login?reason=${reason}` });
+    };
+
+    // Check 1: Browser/Device was closed and reopened (non-persistent session cookie gone)
+    const hasBrowserSessionCookie = document.cookie
+      .split(";")
+      .some((c) => c.trim().startsWith(`${BROWSER_SESSION_COOKIE}=1`));
+
+    if (!hasBrowserSessionCookie) {
+      triggerAutoLogout("closed");
+      return;
+    }
+
+    // Check 2: Already exceeded 30 minutes of inactivity (e.g. device sleep)
+    const storedLast = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || "0");
+    const now = Date.now();
+    if (storedLast > 0 && now - storedLast >= IDLE_TIMEOUT_MS) {
+      triggerAutoLogout("idle");
+      return;
+    }
+    if (!storedLast) {
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
+    }
+
+    let lastRecorded = now;
+    const recordActivity = () => {
+      const ts = Date.now();
+      // Throttle localStorage writes to once every 15 seconds
+      if (ts - lastRecorded >= 15000) {
+        lastRecorded = ts;
+        try {
+          localStorage.setItem(LAST_ACTIVITY_KEY, String(ts));
+        } catch {
+          // Ignore quota errors
+        }
+      }
+    };
+
+    const checkIdleExpiry = () => {
+      const latest = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || String(lastRecorded));
+      if (Date.now() - latest >= IDLE_TIMEOUT_MS) {
+        triggerAutoLogout("idle");
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        checkIdleExpiry();
+      }
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      "mousemove",
+      "mousedown",
+      "keydown",
+      "scroll",
+      "touchstart",
+      "click",
+    ];
+    events.forEach((evt) => window.addEventListener(evt, recordActivity, { passive: true }));
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    const intervalId = window.setInterval(checkIdleExpiry, 30000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, recordActivity));
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.clearInterval(intervalId);
+    };
+  }, [status, session]);
 
   // Synchronize strictly with real NextAuth session
   useEffect(() => {
