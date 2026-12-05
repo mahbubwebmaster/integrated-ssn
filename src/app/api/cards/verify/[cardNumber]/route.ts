@@ -1,12 +1,29 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { maskIdentifier, maskMobile } from "@/lib/card-theme";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ cardNumber: string }> }
 ) {
   try {
+    const ip = getClientIp(request);
+    const limit = checkRateLimit(`card_verify:${ip}`, 30, 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          valid: false,
+          error: "অতিরিক্ত যাচাই অনুরোধ করা হয়েছে। অনুগ্রহ করে ১ মিনিট পর আবার চেষ্টা করুন।",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const { cardNumber } = await params;
     const decoded = decodeURIComponent(cardNumber || "").trim();
 

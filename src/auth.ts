@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { authConfig } from "./auth.config";
+import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
@@ -22,6 +23,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = String(credentials.email).trim().toLowerCase();
         const password = String(credentials.password);
 
+        // Brute-force protection: max 7 failed login attempts per 15 minutes per account
+        const loginLimitKey = `login_fail:${email}`;
+        const rateCheck = checkRateLimit(loginLimitKey, 7, 15 * 60 * 1000);
+        if (!rateCheck.allowed) {
+          console.warn(`[Auth] Rate-limited login attempts for: ${email}`);
+          return null;
+        }
+
         try {
           const user = await prisma.user.findUnique({
             where: { email },
@@ -40,6 +49,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             console.warn(`[Auth] Password mismatch for: ${email}`);
             return null;
           }
+
+          // Clear failure counter on valid login
+          resetRateLimit(loginLimitKey);
 
           return {
             id: user.id,

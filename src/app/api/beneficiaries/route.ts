@@ -3,83 +3,16 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, getBeneficiaryScope } from "@/lib/data-scope";
 
-let hasEnsuredBeneficiaryIntegrity = false;
-
-async function ensureBeneficiaryDataIntegrity() {
-  if (hasEnsuredBeneficiaryIntegrity) return;
-  try {
-    const unmigrated = await prisma.beneficiary.findMany({
-      where: {
-        OR: [
-          { nameBn: null },
-          { dateOfBirth: null },
-        ],
-      },
-      take: 50,
-    });
-
-    if (!unmigrated || unmigrated.length === 0) {
-      hasEnsuredBeneficiaryIntegrity = true;
-      return;
-    }
-
-    for (const b of unmigrated) {
-      let nameBn = b.nameBn;
-      let nameEn = b.nameEn;
-      let fatherName = b.fatherName;
-      let dateOfBirth = b.dateOfBirth;
-
-      // Parse fullName e.g. "মোসাঃ রহিমা খাতুন (Rahima Khatun)"
-      if (!nameBn && b.fullName) {
-        const match = b.fullName.match(/^(.*?)\s*\((.*?)\)$/);
-        if (match) {
-          nameBn = match[1].trim();
-          nameEn = nameEn || match[2].trim();
-        } else {
-          nameBn = b.fullName.trim();
-        }
-      }
-
-      // Parse guardianName e.g. "আব্দুল মজিদ (Abdul Majid)" -> "আব্দুল মজিদ"
-      if (!fatherName && b.guardianName) {
-        const gMatch = b.guardianName.match(/^(.*?)\s*\((.*?)\)$/);
-        fatherName = gMatch ? gMatch[1].trim() : b.guardianName.trim();
-      }
-
-      // Estimate dateOfBirth from NID or BRN
-      if (!dateOfBirth) {
-        let birthYear: number | null = null;
-        if (b.nid && b.nid.length >= 4 && /^19\d{2}/.test(b.nid)) {
-          birthYear = parseInt(b.nid.substring(0, 4), 10);
-        } else if (b.brn && b.brn.length >= 4 && /^(19|20)\d{2}/.test(b.brn)) {
-          birthYear = parseInt(b.brn.substring(0, 4), 10);
-        } else {
-          birthYear = 1968;
-        }
-        if (birthYear) {
-          dateOfBirth = new Date(Date.UTC(birthYear, 5, 15));
-        }
-      }
-
-      await prisma.beneficiary.update({
-        where: { id: b.id },
-        data: {
-          nameBn,
-          nameEn,
-          fatherName,
-          guardianName: fatherName || b.guardianName,
-          dateOfBirth,
-        },
-      });
-    }
-  } catch (e) {
-    console.error("Data integrity check warning:", e);
-  }
-}
-
 export async function GET(request: Request) {
   try {
-    await ensureBeneficiaryDataIntegrity();
+    // Authenticate FIRST before parsing params or querying database
+    const user = await getSessionUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "অননুমোদিত অ্যাক্সেস। অনুগ্রহ করে লগইন করুন (Unauthorized)." },
+        { status: 401 }
+      );
+    }
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search")?.trim().toLowerCase() || "";
@@ -98,14 +31,6 @@ export async function GET(request: Request) {
     const limit = Math.max(1, Math.min(500, parseInt(searchParams.get("limit") || "10", 10)));
     const exportAll = searchParams.get("all") === "true";
 
-    // Resolve administrative data scope for the user
-    const user = await getSessionUser(request);
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: "অননুমোদিত অ্যাক্সেস। অনুগ্রহ করে লগইন করুন (Unauthorized)." },
-        { status: 401 }
-      );
-    }
     const scopeFilter = getBeneficiaryScope(user, {
       upazila,
       departmentId,

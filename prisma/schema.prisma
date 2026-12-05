@@ -171,6 +171,7 @@ model Beneficiary {
 
   @@index([nid])
   @@index([brn])
+  @@index([mobile])
   @@index([district, upazilaName])
   @@index([districtName, upazilaName])
   @@index([unionName, wardNo])
@@ -204,8 +205,11 @@ model Enrollment {
 
   @@index([beneficiaryId])
   @@index([schemeId])
+  @@index([cardNumber])
   @@index([status])
   @@index([isArchived])
+  @@index([status, isArchived])
+  @@index([schemeId, status, isArchived])
   @@index([uploadedBatchId])
   @@index([uploadedByUserId])
 }

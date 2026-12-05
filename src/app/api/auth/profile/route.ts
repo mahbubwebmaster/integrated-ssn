@@ -35,6 +35,17 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: false, error: "User not found." }, { status: 404 });
     }
 
+    // Scope UPAZILA_ADMIN to only view profiles within their assigned upazila
+    if (!isSelf && requesterRole === "UPAZILA_ADMIN") {
+      const requesterUpazila = (session.user as { upazilaName?: string | null }).upazilaName;
+      if (requesterUpazila && user.upazilaName !== requesterUpazila) {
+        return NextResponse.json(
+          { success: false, error: "অ্যাক্সেস ডিনাইড: অন্য উপজেলার কর্মকর্তার প্রোফাইল দেখার অনুমতি নেই (Forbidden)" },
+          { status: 403 }
+        );
+      }
+    }
+
     return NextResponse.json(
       {
         success: true,

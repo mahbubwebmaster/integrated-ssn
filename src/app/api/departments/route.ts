@@ -11,9 +11,15 @@ const DEPT_CACHE_TTL = 60 * 1000;
 export async function GET() {
   try {
     const session = await auth();
-    const userRole = session?.user?.role;
+    if (!session?.user) {
+      return NextResponse.json(
+        { success: false, error: "অননুমোদিত অ্যাক্সেস। অনুগ্রহ করে লগইন করুন (Unauthorized)." },
+        { status: 401 }
+      );
+    }
+    const userRole = session.user.role;
     const isDeptOfficer = userRole === "DEPT_OFFICER" || userRole === "DEPARTMENT_OFFICER";
-    const userDeptId = session?.user?.departmentId || null;
+    const userDeptId = session.user.departmentId || null;
 
     let departments = cachedDepartments;
     if (!departments || Date.now() - cachedDepartmentsTime >= DEPT_CACHE_TTL) {

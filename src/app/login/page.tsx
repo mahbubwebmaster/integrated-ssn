@@ -56,9 +56,6 @@ function LoginCard() {
     refreshCaptcha();
   }, [refreshCaptcha]);
 
-  const toBnDigits = (val: number | string) =>
-    String(val).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
-
   const normalizeDigits = (val: string) =>
     val.replace(/[০-৯]/g, (ch) => String("০১২৩৪৫৬৭৮৯".indexOf(ch)));
 
@@ -340,11 +337,9 @@ function LoginCard() {
               </label>
               <div className="flex items-center gap-2">
                 <div className="flex items-center justify-between gap-2 px-3 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 font-black text-sm tracking-wider select-none shrink-0 min-w-[120px]">
-                  <span>
+                  <span className="font-mono">
                     {captchaA !== null && captchaB !== null
-                      ? language === "bn"
-                        ? `${toBnDigits(captchaA)} + ${toBnDigits(captchaB)} = ?`
-                        : `${captchaA} + ${captchaB} = ?`
+                      ? `${captchaA} + ${captchaB} = ?`
                       : "..."}
                   </span>
                   <button
@@ -692,10 +687,10 @@ export default function LoginPage() {
             <BdGovLogo className="w-full h-full" />
           </div>
         </div>
-        <h1 className="text-lg sm:text-xl md:text-2xl font-black text-white tracking-tight leading-tight">
+        <h1 className="text-[24px] sm:text-[26px] md:text-[28px] font-black text-white tracking-tight leading-tight">
           {t.login.portalTitle}
         </h1>
-        <p className="text-xs sm:text-sm text-emerald-300 font-bold mt-1">
+        <p className="text-[16px] sm:text-[18px] text-emerald-300 font-bold mt-1">
           {t.login.portalSubtitle}
         </p>
       </div>
